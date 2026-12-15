@@ -93,7 +93,7 @@ function profilePage() {
 function sellerPage() {
   const role = state.profile?.role;
   if (role !== 'admin') return `<section class="auth-card"><h1>운영자 전용</h1><p>1차 버전의 매물 등록은 프로젝트 운영자 계정에서만 가능합니다. 외부 판매자 입점은 2단계에서 추가합니다.</p></section>`;
-  return `<section class="page-title"><div class="eyebrow">OPERATOR INVENTORY</div><h1>운영자 매물 등록</h1><p>1차 버전은 프로젝트 운영 사업자가 실제 판매 권한을 가진 바이크만 등록합니다. 등록 후 관리자가 내용을 검토해 공개합니다.</p></section><form id="listing-form" class="form-card"><div class="form-grid"><label class="field">바이크 모델<input name="make_model" required maxlength="120"></label><label class="field">판매 가격 (원)<input name="price_krw" type="number" min="0" required></label><label class="field">연식<input name="year" inputmode="numeric" maxlength="4"></label><label class="field">주행거리 (km)<input name="mileage_km" type="number" min="0"></label><label class="field">배기량 (cc)<input name="engine_cc" type="number" min="0"></label><label class="field">판매자 상호<input name="seller_name" readonly value="${esc(state.profile?.business_name || '')}"></label><label class="field">공개 판매 연락처<input name="seller_contact" type="tel" required maxlength="30"></label><input name="seller_type" type="hidden" value="business"><label class="field">사업자 상호<input name="seller_business_name" id="seller-business-name" readonly value="${esc(state.profile?.business_name || '')}"></label><label class="field">사업자등록번호<input name="seller_business_no" id="seller-business-no" readonly value="${esc(state.profile?.business_registration_no || '')}"></label><label class="field wide">차량 설명<textarea name="description" required maxlength="5000"></textarea></label><label class="field wide">정비 내역<textarea name="maintenance" maxlength="4000"></textarea></label><label class="field wide">튜닝<textarea name="tuning" maxlength="3000"></textarea></label><label class="field wide">사고·차량 상태<textarea name="accident_history" maxlength="4000"></textarea></label><label class="field wide">사진 (최대 6장, 장당 8MB)<input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple></label></div><label class="check public-confirm"><input type="checkbox" name="public_confirm" required><span>운영 사업자의 판매자 정보와 차량 설명이 사실이며, 승인 매물에 표시되는 데 동의합니다.</span></label><button class="primary" type="submit">검토 요청으로 저장</button></form><section class="section"><h2>운영자 등록 매물</h2>${bikeGrid(state.bikes.filter(b => b.owner_id === state.session.user.id && b.seller_type === 'business'))}</section><section class="section"><h2>매물 문의</h2><div id="seller-inquiries" class="admin-list"></div></section>`;
+  return `<section class="page-title"><div class="eyebrow">OPERATOR INVENTORY</div><h1>운영자 매물 등록</h1><p>관리자 계정은 개인 계정으로 사용할 수 있습니다. 매물에는 실제 판매자의 사업자 정보와 공개 연락처를 입력하고, 등록 후 관리자 검토를 거쳐 공개합니다.</p></section><form id="listing-form" class="form-card"><div class="form-grid"><label class="field">바이크 모델<input name="make_model" required maxlength="120"></label><label class="field">판매 가격 (원)<input name="price_krw" type="number" min="0" required></label><label class="field">연식<input name="year" inputmode="numeric" maxlength="4"></label><label class="field">주행거리 (km)<input name="mileage_km" type="number" min="0"></label><label class="field">배기량 (cc)<input name="engine_cc" type="number" min="0"></label><label class="field">판매 사업자 상호<input name="seller_business_name" id="seller-business-name" required maxlength="120"></label><label class="field">판매 사업자등록번호<input name="seller_business_no" id="seller-business-no" required inputmode="numeric" maxlength="12" pattern="[0-9]{3}-?[0-9]{2}-?[0-9]{5}" placeholder="000-00-00000"></label><label class="field">공개 판매 연락처<input name="seller_contact" type="tel" required maxlength="30"></label><input name="seller_type" type="hidden" value="business"><label class="field wide">차량 설명<textarea name="description" required maxlength="5000"></textarea></label><label class="field wide">정비 내역<textarea name="maintenance" maxlength="4000"></textarea></label><label class="field wide">튜닝<textarea name="tuning" maxlength="3000"></textarea></label><label class="field wide">사고·차량 상태<textarea name="accident_history" maxlength="4000"></textarea></label><label class="field wide">사진 (최대 6장, 장당 8MB)<input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple></label></div><p class="small-note">여기에 입력하는 정보는 관리자 개인 계정이 아니라 실제 판매 사업자의 정보입니다. 판매 권한과 게시 동의를 확인한 뒤 입력하세요.</p><label class="check public-confirm"><input type="checkbox" name="public_confirm" required><span>실제 판매자의 정보와 차량 설명이 사실이며, 판매자의 동의를 받아 승인 매물에 공개하는 것을 확인합니다.</span></label><button class="primary" type="submit">검토 요청으로 저장</button></form><section class="section"><h2>운영자 등록 매물</h2>${bikeGrid(state.bikes.filter(b => b.owner_id === state.session.user.id && b.seller_type === 'business'))}</section><section class="section"><h2>매물 문의</h2><div id="seller-inquiries" class="admin-list"></div></section>`;
 }
 function applicationPage() {
   return '<section class="auth-card"><div class="eyebrow">PHASE 2</div><h1>외부 판매자 입점은 준비 중입니다.</h1><p>1차 버전은 프로젝트 운영 사업자 매물만 소개합니다. 검증된 업자와 개인 판매자 입점은 운영 절차를 마련한 뒤 2단계에서 추가합니다.</p></section>';
@@ -616,9 +616,9 @@ app.addEventListener('submit', async event => {
     if (state.profile?.role !== 'admin' || state.profile?.profile_complete !== true) { setNotice('완성된 관리자 계정이 필요합니다.', 'error'); render(); return; }
     const fd = new FormData(form);
     if (!fd.get('public_confirm')) { setNotice('공개 판매자 정보와 차량 설명 확인에 동의해 주세요.', 'error'); return; }
-    if (state.profile?.account_type !== 'business' || !state.profile?.business_name || !state.profile?.business_registration_no) {
-      setNotice('운영자 프로필을 사업자로 설정하고 사업자 정보를 먼저 완성해 주세요.', 'error'); state.view = 'profile'; render(); return;
-    }
+    const sellerBusinessName = String(fd.get('seller_business_name') || '').trim();
+    const sellerBusinessNo = normalizeBusinessRegistrationNo(fd.get('seller_business_no'));
+    if (!sellerBusinessName || !sellerBusinessNo) { setNotice('실제 판매 사업자의 상호와 사업자등록번호를 입력해 주세요.', 'error'); render(); return; }
     if (!isValidPhone(fd.get('seller_contact'))) { setNotice('공개 판매 연락처 형식을 확인해 주세요.', 'error'); return; }
     try {
       const photos = await uploadPhotos(fd.getAll('photos').filter(file => file instanceof File && file.size));
@@ -629,11 +629,11 @@ app.addEventListener('submit', async event => {
         year: Number(fd.get('year')) || null,
         mileage_km: Number(fd.get('mileage_km')) || null,
         engine_cc: Number(fd.get('engine_cc')) || null,
-        seller_name: state.profile.business_name,
+        seller_name: sellerBusinessName,
         seller_contact: String(fd.get('seller_contact') || '').trim(),
         seller_type: 'business',
-        seller_business_name: state.profile.business_name,
-        seller_business_no: state.profile.business_registration_no,
+        seller_business_name: sellerBusinessName,
+        seller_business_no: sellerBusinessNo,
         public_seller_info_accepted: true,
         description: String(fd.get('description') || '').trim(),
         maintenance: String(fd.get('maintenance') || '').trim(),
@@ -692,3 +692,4 @@ async function start() {
 
 render();
 start();
+
