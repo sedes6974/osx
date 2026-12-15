@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="foxfile에서 바이크 매물과 정비·사고 이력을 확인하세요." />
+    <meta name="theme-color" content="#111315" />
+    <title>foxfile — 바이크 셀렉트</title>
+  </head>
+  <body>
+    <div id="app">
+      <main class="boot-fallback">
+        <div class="boot-brand">foxfile</div>
+        <h1>사이트를 준비하고 있어요.</h1>
+        <p>이 프로젝트는 파일을 더블 클릭해서 여는 정적 페이지가 아닙니다. 로컬 개발 서버와 Supabase 설정이 필요합니다.</p>
+        <details>
+          <summary>사이트 실행 방법</summary>
+          <ol>
+            <li>Node.js 20.19 이상을 설치합니다.</li>
+            <li>프로젝트 폴더에서 <code>npm install</code>을 실행합니다.</li>
+            <li><code>.env.example</code>을 <code>.env.local</code>로 복사해 Supabase 설정을 입력합니다.</li>
+            <li><code>npm run dev</code>를 실행하고 터미널에 표시된 주소를 엽니다.</li>
+          </ol>
+        </details>
+      </main>
+    </div>
+    <style>
+      .boot-fallback{box-sizing:border-box;max-width:680px;margin:12vh auto;padding:36px;border:1px solid #4a4e52;border-radius:24px;background:#17191b;color:#f6f7f8;font:16px/1.7 system-ui,"Noto Sans KR",sans-serif;box-shadow:0 20px 70px #0008}
+      .boot-fallback h1{margin:18px 0 8px;font-size:clamp(26px,5vw,38px);line-height:1.2;letter-spacing:-.04em}
+      .boot-fallback p,.boot-fallback li{color:#c5c9cd}
+      .boot-brand{font-size:15px;font-weight:800;letter-spacing:.12em;color:#fff}
+      .boot-fallback details{margin-top:18px;padding-top:16px;border-top:1px solid #e6eae6}
+      .boot-fallback summary{cursor:pointer;font-weight:700}
+      .boot-fallback code{padding:2px 5px;border-radius:5px;background:#303438;color:#fff;font-size:.9em}
+      @media(max-width:720px){.boot-fallback{margin:5vh 16px;padding:24px;border-radius:18px}}
+    </style>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
