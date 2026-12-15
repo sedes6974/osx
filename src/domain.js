@@ -4,6 +4,26 @@ export function isOAuthProvider(provider) {
   return OAUTH_PROVIDERS.includes(provider);
 }
 
+export function isValidSupabaseProjectUrl(value) {
+  if (typeof value !== 'string' || !value.trim()) return false;
+  try {
+    const parsed = new URL(value.trim());
+    return parsed.protocol === 'https:'
+      && /^[a-z0-9-]+\.supabase\.co$/.test(parsed.hostname)
+      && parsed.username === ''
+      && parsed.password === ''
+      && (parsed.pathname === '/' || parsed.pathname === '')
+      && parsed.search === ''
+      && parsed.hash === '';
+  } catch {
+    return false;
+  }
+}
+
+export function canUseAccountFeatures(launchPreviewEnabled, legalPlaceholdersRemain) {
+  return launchPreviewEnabled === true && legalPlaceholdersRemain === false;
+}
+
 export function normalizeBusinessRegistrationNo(value) {
   const input = String(value ?? '').trim();
   if (!/^\d{3}-?\d{2}-?\d{5}$/.test(input)) return '';

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { hasLegalPlaceholders } from '../src/legal-docs.js';
 import {
   isOAuthProvider,
+  canUseAccountFeatures,
+  isValidSupabaseProjectUrl,
   isValidPhone,
   normalizeBusinessRegistrationNo,
   safeBannerHref,
@@ -15,6 +17,21 @@ test('only the three requested OAuth providers are accepted', () => {
   assert.equal(isOAuthProvider('kakao'), true);
   assert.equal(isOAuthProvider('email'), false);
   assert.equal(isOAuthProvider('github'), false);
+});
+
+test('Supabase configuration rejects malformed project URLs before creating a client', () => {
+  assert.equal(isValidSupabaseProjectUrl('https://foxfile-project.supabase.co'), true);
+  assert.equal(isValidSupabaseProjectUrl('https://foxfile-project.supabase.co/'), true);
+  assert.equal(isValidSupabaseProjectUrl('https://https://foxfile-project.supabase.co'), false);
+  assert.equal(isValidSupabaseProjectUrl('http://foxfile-project.supabase.co'), false);
+  assert.equal(isValidSupabaseProjectUrl('https://example.com'), false);
+  assert.equal(isValidSupabaseProjectUrl('https://foxfile-project.supabase.co/rest/v1'), false);
+});
+
+test('preview access is separate from account and personal-data features', () => {
+  assert.equal(canUseAccountFeatures(true, false), true);
+  assert.equal(canUseAccountFeatures(true, true), false);
+  assert.equal(canUseAccountFeatures(false, false), false);
 });
 
 test('profile validation requires every personal field and a supported account type', () => {

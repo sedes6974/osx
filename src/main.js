@@ -1,5 +1,5 @@
 import './style.css';
-import { isConfigured, isLegalReviewComplete, supabase } from './supabase.js';
+import { isConfigured, isLaunchPreviewEnabled, isLegalReviewComplete, supabase } from './supabase.js';
 import { LEGAL_VERSIONS, termsHtml, privacyHtml } from './legal-docs.js';
 import { BANNER_PAGES, COPY_FIELDS, DEFAULT_COPY } from './site-copy.js';
 import { isOAuthProvider, isValidPhone, normalizeBusinessRegistrationNo, safeBannerHref, validateRequiredProfile } from './domain.js';
@@ -63,7 +63,9 @@ function contactPage(b) {
   return `<button class="text-button back" data-view="detail">← 매물로 돌아가기</button><section class="auth-card"><div class="eyebrow">CONTACT FOXFILE</div><h1>${esc(b.make_model)} 문의</h1><p>문의와 답변을 위해 계정에 등록된 실명과 전화번호가 운영 사업자에게 전달됩니다. 집주소는 전달하지 않습니다.</p><label class="field">문의자 실명<input value="${esc(state.profile?.legal_name || '')}" readonly></label><label class="field">전화번호<input value="${esc(state.profile?.phone || '')}" readonly></label><form id="contact-form"><label class="field">문의 내용<textarea name="message" required maxlength="2000" placeholder="차량 상태, 방문 일정 등"></textarea></label><label class="check"><input name="contact_share" type="checkbox" required><span>계정의 실명·전화번호와 문의 내용을 이 매물의 운영 사업자에게 전달하는 데 동의합니다.</span></label><button class="primary full" type="submit">문의 보내기</button></form></section>`;
 }
 function loginPage() {
-  return '<section class="auth-card auth-social"><div class="eyebrow">FOXFILE ACCOUNT</div><h1>로그인 또는 회원가입</h1><p>Google, Apple, Kakao 계정으로 안전하게 계속하세요. 이메일 주소를 직접 입력하는 가입·로그인 기능은 제공하지 않습니다.</p>' + legalModal() + '<form id="oauth-consent-form">' + ageFields() + '<div class="checks">' + consentFields() + '</div><div class="social-options"><button class="social-button" type="button" data-provider="google"><span class="provider-mark">G</span><span>Google로 계속</span></button><button class="social-button" type="button" data-provider="apple"><span class="provider-mark">A</span><span>Apple로 계속</span></button><button class="social-button" type="button" data-provider="kakao"><span class="provider-mark">K</span><span>Kakao로 계속</span></button></div></form></section>';
+  const disabled = isLegalReviewComplete ? '' : ' disabled aria-disabled="true"';
+  const accountNotice = isLegalReviewComplete ? '' : '<p class="legal-warning">사이트 미리보기는 열려 있습니다. 로그인과 개인정보 처리는 약관·개인정보 처리방침의 대괄호 항목을 정리한 뒤 사용할 수 있습니다.</p>';
+  return '<section class="auth-card auth-social"><div class="eyebrow">FOXFILE ACCOUNT</div><h1>로그인 또는 회원가입</h1><p>Google, Apple, Kakao 계정으로 계속할 수 있습니다. 이메일 주소를 직접 입력하는 가입·로그인 기능은 제공하지 않습니다.</p>' + accountNotice + legalModal() + '<form id="oauth-consent-form">' + ageFields() + '<div class="checks">' + consentFields() + '</div><div class="social-options"><button class="social-button" type="button" data-provider="google"' + disabled + '><span class="provider-mark">G</span><span>Google로 계속</span></button><button class="social-button" type="button" data-provider="apple"' + disabled + '><span class="provider-mark">A</span><span>Apple로 계속</span></button><button class="social-button" type="button" data-provider="kakao"' + disabled + '><span class="provider-mark">K</span><span>Kakao로 계속</span></button></div></form></section>';
 }
 function consentPage() {
   return '<section class="auth-card"><div class="eyebrow">REQUIRED CONSENT</div><h1>이용을 시작하기 전에</h1><p>필수 문서의 버전과 동의 시각을 계정에 기록합니다. 미성년 이용은 보호자 관리 계정으로 진행합니다.</p>' + legalModal() + '<form id="consent-form">' + ageFields() + '<div class="checks">' + consentFields() + '</div><button class="primary full" type="submit">동의하고 계속</button></form><button class="text-button" data-action="logout">동의하지 않고 로그아웃</button></section>';
@@ -215,7 +217,7 @@ async function refresh() {
 function render() {
   const content = !isConfigured
     ? `<main><section class="auth-card setup"><div class="eyebrow">SETUP REQUIRED</div><h1>Supabase 연결 설정이 필요합니다.</h1><p>프로젝트 폴더의 <code>.env.example</code>을 <code>.env.local</code>로 복사해 프로젝트 URL과 anon/publishable key를 입력한 뒤, SQL 마이그레이션을 실행하세요.</p><p>연결 전에는 계정 생성·로그인과 매물 저장이 동작하지 않습니다.</p></section></main>`
-    : !isLegalReviewComplete ? `<section class="auth-card setup"><div class="eyebrow">LAUNCH CHECK</div><h1>운영 전 법률·개인정보 설정이 필요합니다.</h1><p>이용약관과 개인정보 처리방침에 남아 있는 [대괄호] 내용을 실제 정보로 바꾸고, 판매자·구매자 거래 구조와 보유기간을 검토하세요. 완료 후에만 <code>VITE_LEGAL_REVIEW_COMPLETE=true</code>로 설정해 로그인과 데이터 처리를 켤 수 있습니다.</p></section>`
+    : !isLaunchPreviewEnabled ? `<section class="auth-card setup"><div class="eyebrow">PREVIEW SETUP</div><h1>사이트 미리보기를 사용할 수 없습니다.</h1><p>화면 미리보기를 열려면 <code>VITE_LEGAL_REVIEW_COMPLETE=true</code>로 설정하세요. 로그인과 개인정보 처리는 약관·개인정보 처리방침의 대괄호 항목까지 검토된 뒤에만 사용할 수 있습니다.</p></section>`
     : !state.session && ['account', 'seller', 'apply', 'admin', 'profile'].includes(state.view) ? loginPage()
     : state.session && !state.accepted && state.view !== 'login' ? consentPage()
     : state.view === 'login' ? loginPage()
@@ -254,6 +256,7 @@ async function loadInquiries() {
   box.innerHTML = state.inquiries.length ? state.inquiries.map(item => { const bike = state.bikes.find(b => b.id === item.motorcycle_id); return `<article class="admin-row"><div><b>${esc(bike?.make_model || '매물 문의')} · ${esc(item.contact_name)} · ${esc(item.contact_phone)}</b><p>${esc(item.message)}</p><small class="muted">${esc(new Date(item.created_at).toLocaleString('ko-KR'))}</small></div></article>`; }).join('') : '<div class="empty">접수된 문의가 없습니다.</div>';
 }
 async function acceptDocuments(form) {
+  if (!isLegalReviewComplete) { setNotice('약관과 개인정보 처리방침을 완성하기 전에는 계정 동의를 기록할 수 없습니다.', 'error'); render(); return; }
   const fd = new FormData(form);
   const ageBand = String(fd.get('age_band') || '');
   const guardianConsent = fd.get('guardian_consent') === 'on';
@@ -292,6 +295,7 @@ function updateProfileRequirements(form) {
 app.addEventListener('click', async event => {
   const providerButton = event.target.closest('[data-provider]');
   if (providerButton) {
+    if (!isLegalReviewComplete) { setNotice('약관과 개인정보 처리방침을 완성한 뒤 로그인할 수 있습니다.', 'error'); render(); return; }
     const form = document.querySelector('#oauth-consent-form');
     if (!form) return;
     const fd = new FormData(form);
@@ -606,7 +610,15 @@ app.addEventListener('submit', async event => {
   }
 });
 async function start() {
-  if (!isConfigured || !isLegalReviewComplete) { render(); return; }
+  if (!isConfigured || !isLaunchPreviewEnabled) { render(); return; }
+  if (!isLegalReviewComplete) {
+    state.session = null;
+    state.profile = null;
+    state.accepted = false;
+    await Promise.all([loadSiteCopy(), loadBanners(), fetchListings()]);
+    render();
+    return;
+  }
   const { data: { session } } = await supabase.auth.getSession();
   state.session = session;
   if (session) {
