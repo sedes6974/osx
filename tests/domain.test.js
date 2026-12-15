@@ -2,21 +2,23 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hasLegalPlaceholders } from '../src/legal-docs.js';
 import {
-  isOAuthProvider,
   canUseAccountFeatures,
   isValidSupabaseProjectUrl,
   isValidPhone,
   normalizeBusinessRegistrationNo,
+  normalizeAuthEmail,
   safeBannerHref,
+  validateEmailCredentials,
   validateRequiredProfile,
 } from '../src/domain.js';
 
-test('only the three requested OAuth providers are accepted', () => {
-  assert.equal(isOAuthProvider('google'), true);
-  assert.equal(isOAuthProvider('apple'), true);
-  assert.equal(isOAuthProvider('kakao'), true);
-  assert.equal(isOAuthProvider('email'), false);
-  assert.equal(isOAuthProvider('github'), false);
+test('email authentication validates login and signup inputs', () => {
+  assert.equal(normalizeAuthEmail(' SEDES@EXAMPLE.COM '), 'sedes@example.com');
+  assert.equal(validateEmailCredentials({ email: 'person@example.com', password: 'password123', mode: 'login' }), null);
+  assert.match(validateEmailCredentials({ email: 'bad-email', password: 'password123', mode: 'login' }), /이메일/);
+  assert.match(validateEmailCredentials({ email: 'person@example.com', password: 'short', mode: 'login' }), /8자/);
+  assert.match(validateEmailCredentials({ email: 'person@example.com', password: 'password123', confirmPassword: 'different123', mode: 'signup' }), /일치/);
+  assert.equal(validateEmailCredentials({ email: 'person@example.com', password: 'password123', confirmPassword: 'password123', mode: 'signup' }), null);
 });
 
 test('Supabase configuration rejects malformed project URLs before creating a client', () => {

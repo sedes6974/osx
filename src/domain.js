@@ -1,7 +1,14 @@
-export const OAUTH_PROVIDERS = Object.freeze(['google', 'apple', 'kakao']);
+export function normalizeAuthEmail(value) {
+  return String(value ?? '').trim().toLowerCase();
+}
 
-export function isOAuthProvider(provider) {
-  return OAUTH_PROVIDERS.includes(provider);
+export function validateEmailCredentials({ email, password, confirmPassword, mode = 'login' }) {
+  const normalizedEmail = normalizeAuthEmail(email);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) return '올바른 이메일 주소를 입력해 주세요.';
+  if (typeof password !== 'string' || password.length < 8) return '비밀번호는 8자 이상 입력해 주세요.';
+  if (!['login', 'signup'].includes(mode)) return '로그인 방식을 확인해 주세요.';
+  if (mode === 'signup' && password !== confirmPassword) return '비밀번호가 서로 일치하지 않습니다.';
+  return null;
 }
 
 export function isValidSupabaseProjectUrl(value) {

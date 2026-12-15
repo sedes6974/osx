@@ -13,7 +13,7 @@ function hasValidSupabaseConfig(projectUrl, publishableKey) {
 
 export const isConfigured = hasValidSupabaseConfig(url, key);
 export const isLaunchPreviewEnabled = import.meta.env.VITE_LEGAL_REVIEW_COMPLETE === 'true';
-export const isLegalReviewComplete = canUseAccountFeatures(isLaunchPreviewEnabled, !LEGAL_PLACEHOLDERS_REMAIN);
+export const isLegalReviewComplete = canUseAccountFeatures(isLaunchPreviewEnabled, LEGAL_PLACEHOLDERS_REMAIN);
 export const supabase = isConfigured
   ? createClient(url, key, {
       auth: {

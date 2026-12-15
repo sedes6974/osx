@@ -2,10 +2,10 @@ import './style.css';
 import { isConfigured, isLaunchPreviewEnabled, isLegalReviewComplete, supabase } from './supabase.js';
 import { LEGAL_VERSIONS, termsHtml, privacyHtml } from './legal-docs.js';
 import { BANNER_PAGES, COPY_FIELDS, DEFAULT_COPY } from './site-copy.js';
-import { isOAuthProvider, isValidPhone, normalizeBusinessRegistrationNo, safeBannerHref, validateRequiredProfile } from './domain.js';
+import { isValidPhone, normalizeAuthEmail, normalizeBusinessRegistrationNo, safeBannerHref, validateEmailCredentials, validateRequiredProfile } from './domain.js';
 
 const app = document.querySelector('#app');
-const state = { session: null, profile: null, view: 'home', bikes: [], photoUrls: {}, favorites: new Set(), currentBike: null, notice: '', noticeKind: '', accepted: false, search: '', ageBand: 'adult', copy: { ...DEFAULT_COPY }, banners: [], bannerUrls: {}, inquiries: [], members: [], editingBanner: null };
+const state = { session: null, profile: null, view: 'home', bikes: [], photoUrls: {}, favorites: new Set(), currentBike: null, notice: '', noticeKind: '', accepted: false, search: '', ageBand: 'adult', authMode: 'login', authEmail: '', copy: { ...DEFAULT_COPY }, banners: [], bannerUrls: {}, inquiries: [], members: [], editingBanner: null };
 const esc = (value = '') => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = value => new Intl.NumberFormat('ko-KR').format(Number(value || 0)) + '원';
 const photoUrl = path => state.photoUrls[path] || '';
@@ -27,7 +27,7 @@ function consentFields() {
 }
 function ageFields() {
   const ageBand = state.ageBand || 'adult';
-  return `<label class="field">이용자 구분<select name="age_band" id="age-band" required><option value="adult" ${ageBand === 'adult' ? 'selected' : ''}>만 19세 이상 본인 계정</option><option value="14-18" ${ageBand === '14-18' ? 'selected' : ''}>만 14~18세 · 보호자 관리</option><option value="under14" ${ageBand === 'under14' ? 'selected' : ''}>만 14세 미만 · 보호자 관리</option></select></label><label class="check guardian-consent" id="guardian-consent-wrap" ${ageBand === 'adult' ? 'hidden style="display:none"' : ''}><input type="checkbox" name="guardian_consent" ${ageBand === 'adult' ? '' : 'required'}><span>법정대리인 본인의 Google, Apple 또는 Kakao 계정으로 로그인하고, 계정과 미성년 이용을 관리하며 필수 개인정보 처리에 동의합니다. <b>(필수)</b></span></label><p class="small-note">미성년 이용은 보호자 관리 계정으로 진행합니다. 생년월일은 저장하지 않습니다.</p>`;
+  return `<label class="field">이용자 구분<select name="age_band" id="age-band" required><option value="adult" ${ageBand === 'adult' ? 'selected' : ''}>만 19세 이상 본인 계정</option><option value="14-18" ${ageBand === '14-18' ? 'selected' : ''}>만 14~18세 · 보호자 관리</option><option value="under14" ${ageBand === 'under14' ? 'selected' : ''}>만 14세 미만 · 보호자 관리</option></select></label><label class="check guardian-consent" id="guardian-consent-wrap" ${ageBand === 'adult' ? 'hidden style="display:none"' : ''}><input type="checkbox" name="guardian_consent" ${ageBand === 'adult' ? '' : 'required'}><span>법정대리인 이메일 계정으로 가입하고, 계정과 미성년 이용을 관리하며 필수 개인정보 처리에 동의합니다. <b>(필수)</b></span></label><p class="small-note">미성년 이용은 보호자 관리 계정으로 진행합니다. 생년월일은 저장하지 않습니다.</p>`;
 }
 function updateGuardianRequirement(form) {
   const ageBand = form.querySelector('#age-band')?.value || 'adult';
@@ -63,9 +63,13 @@ function contactPage(b) {
   return `<button class="text-button back" data-view="detail">← 매물로 돌아가기</button><section class="auth-card"><div class="eyebrow">CONTACT FOXFILE</div><h1>${esc(b.make_model)} 문의</h1><p>문의와 답변을 위해 계정에 등록된 실명과 전화번호가 운영 사업자에게 전달됩니다. 집주소는 전달하지 않습니다.</p><label class="field">문의자 실명<input value="${esc(state.profile?.legal_name || '')}" readonly></label><label class="field">전화번호<input value="${esc(state.profile?.phone || '')}" readonly></label><form id="contact-form"><label class="field">문의 내용<textarea name="message" required maxlength="2000" placeholder="차량 상태, 방문 일정 등"></textarea></label><label class="check"><input name="contact_share" type="checkbox" required><span>계정의 실명·전화번호와 문의 내용을 이 매물의 운영 사업자에게 전달하는 데 동의합니다.</span></label><button class="primary full" type="submit">문의 보내기</button></form></section>`;
 }
 function loginPage() {
+  const signup = state.authMode === 'signup';
   const disabled = isLegalReviewComplete ? '' : ' disabled aria-disabled="true"';
   const accountNotice = isLegalReviewComplete ? '' : '<p class="legal-warning">사이트 미리보기는 열려 있습니다. 로그인과 개인정보 처리는 약관·개인정보 처리방침의 대괄호 항목을 정리한 뒤 사용할 수 있습니다.</p>';
-  return '<section class="auth-card auth-social"><div class="eyebrow">FOXFILE ACCOUNT</div><h1>로그인 또는 회원가입</h1><p>Google, Apple, Kakao 계정으로 계속할 수 있습니다. 이메일 주소를 직접 입력하는 가입·로그인 기능은 제공하지 않습니다.</p>' + accountNotice + legalModal() + '<form id="oauth-consent-form">' + ageFields() + '<div class="checks">' + consentFields() + '</div><div class="social-options"><button class="social-button" type="button" data-provider="google"' + disabled + '><span class="provider-mark">G</span><span>Google로 계속</span></button><button class="social-button" type="button" data-provider="apple"' + disabled + '><span class="provider-mark">A</span><span>Apple로 계속</span></button><button class="social-button" type="button" data-provider="kakao"' + disabled + '><span class="provider-mark">K</span><span>Kakao로 계속</span></button></div></form></section>';
+  const signupFields = signup
+    ? legalModal() + ageFields() + '<div class="checks">' + consentFields() + '</div><label class="check"><input type="checkbox" name="profile_confirm" required><span>가입에 필요한 개인정보 처리 안내를 확인했습니다. <b>(필수)</b></span></label>'
+    : '';
+  return '<section class="auth-card auth-social"><div class="eyebrow">FOXFILE ACCOUNT</div><h1>이메일로 ' + (signup ? '회원가입' : '로그인') + '</h1><p>이메일 주소와 비밀번호로 이용할 수 있습니다.</p>' + accountNotice + '<div class="auth-tabs" role="tablist"><button type="button" role="tab" aria-selected="' + (!signup) + '" data-auth-mode="login">로그인</button><button type="button" role="tab" aria-selected="' + signup + '" data-auth-mode="signup">회원가입</button></div><form id="auth-form" data-mode="' + (signup ? 'signup' : 'login') + '"><label class="field">이메일<input name="email" type="email" required maxlength="254" autocomplete="email" value="' + esc(state.authEmail) + '"></label><label class="field">비밀번호<input name="password" type="password" required minlength="8" autocomplete="' + (signup ? 'new-password' : 'current-password') + '"></label>' + (signup ? '<label class="field">비밀번호 확인<input name="confirm_password" type="password" required minlength="8" autocomplete="new-password"></label>' + signupFields : '') + '<button class="primary full" type="submit"' + disabled + '>' + (signup ? '이메일로 회원가입' : '이메일로 로그인') + '</button></form></section>';
 }
 function consentPage() {
   return '<section class="auth-card"><div class="eyebrow">REQUIRED CONSENT</div><h1>이용을 시작하기 전에</h1><p>필수 문서의 버전과 동의 시각을 계정에 기록합니다. 미성년 이용은 보호자 관리 계정으로 진행합니다.</p>' + legalModal() + '<form id="consent-form">' + ageFields() + '<div class="checks">' + consentFields() + '</div><button class="primary full" type="submit">동의하고 계속</button></form><button class="text-button" data-action="logout">동의하지 않고 로그아웃</button></section>';
@@ -75,7 +79,7 @@ function accountPage() {
   const links = role === 'admin'
     ? '<button class="primary" data-view="admin">관리자 대시보드</button><button class="secondary" data-view="seller">매물 등록</button>'
     : '<p class="small-note">1차 운영은 foxfile 운영 사업자 매물만 소개합니다. 외부 판매자 입점은 2단계에서 준비합니다.</p>';
-  return '<section class="page-title"><div class="eyebrow">YOUR ACCOUNT</div><h1>내 계정</h1><p>' + esc(state.session.user.email || '소셜 계정') + '</p><p class="muted">계정 유형: ' + esc(state.profile?.account_type === 'business' ? '사업자' : '개인') + ' · 권한: ' + esc(role === 'admin' ? '관리자' : '구매자') + '</p><div class="button-row"><button class="secondary" data-view="profile">개인정보 수정</button>' + links + '<button class="secondary" data-action="logout">로그아웃</button></div><section class="notice-card"><b>개인정보 보호</b><p>실명, 전화번호, 집주소는 계정 관리 목적으로 보관합니다. 집주소는 매물 페이지나 문의에 공개하지 않습니다.</p></section></section>';
+  return '<section class="page-title"><div class="eyebrow">YOUR ACCOUNT</div><h1>내 계정</h1><p>' + esc(state.session.user.email || '이메일 계정') + '</p><p class="muted">계정 유형: ' + esc(state.profile?.account_type === 'business' ? '사업자' : '개인') + ' · 권한: ' + esc(role === 'admin' ? '관리자' : '구매자') + '</p><div class="button-row"><button class="secondary" data-view="profile">개인정보 수정</button>' + links + '<button class="secondary" data-action="logout">로그아웃</button></div><section class="notice-card"><b>개인정보 보호</b><p>실명, 전화번호, 집주소는 계정 관리 목적으로 보관합니다. 집주소는 매물 페이지나 문의에 공개하지 않습니다.</p></section></section>';
 }
 function profilePage() {
   const p = state.profile || {};
@@ -269,6 +273,59 @@ async function acceptDocuments(form) {
   sessionStorage.removeItem('foxfile-pending-consent');
   state.accepted = true; state.view = 'home'; state.notice = '동의 내역이 계정에 저장되었습니다.'; await refresh();
 }
+async function submitEmailAuth(form) {
+  if (!isLegalReviewComplete) { setNotice('약관과 개인정보 처리방침을 완성한 뒤 계정을 사용할 수 있습니다.', 'error'); render(); return; }
+  const fd = new FormData(form);
+  const mode = form.dataset.mode;
+  const email = normalizeAuthEmail(fd.get('email'));
+  const password = String(fd.get('password') || '');
+  const validationError = validateEmailCredentials({ email, password, confirmPassword: String(fd.get('confirm_password') || ''), mode });
+  if (validationError) { setNotice(validationError, 'error'); render(); return; }
+  state.authEmail = email;
+
+  if (mode === 'signup') {
+    const ageBand = String(fd.get('age_band') || '');
+    const guardianConsent = fd.get('guardian_consent') === 'on';
+    if (!['adult', '14-18', 'under14'].includes(ageBand) || !fd.get('terms') || !fd.get('privacy') || !fd.get('profile_confirm') || (ageBand !== 'adult' && !guardianConsent)) {
+      setNotice('이용자 구분과 필수 약관·개인정보 동의를 확인해 주세요.', 'error'); render(); return;
+    }
+    state.ageBand = ageBand;
+    sessionStorage.setItem('foxfile-pending-consent', JSON.stringify({ terms: true, privacy: true, ageBand, guardianConsent }));
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: location.origin },
+    });
+    if (error) {
+      sessionStorage.removeItem('foxfile-pending-consent');
+      const providerDisabled = /disabled|not enabled/i.test(error.message || '');
+      setNotice(providerDisabled ? 'Supabase Authentication에서 Email provider를 활성화해야 합니다.' : '회원가입을 완료하지 못했습니다. 입력값과 이메일 설정을 확인해 주세요.', 'error');
+      render(); return;
+    }
+    state.authMode = 'login';
+    if (data.session) {
+      state.session = data.session;
+      state.view = 'home';
+      setNotice('계정이 생성되었습니다.', 'success');
+      await refresh();
+    } else {
+      setNotice('인증 이메일을 보냈습니다. 메일의 확인 링크를 열어 가입을 완료해 주세요.', 'success');
+      render();
+    }
+    return;
+  }
+
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) {
+    const providerDisabled = /disabled|not enabled/i.test(error.message || '');
+    setNotice(providerDisabled ? 'Supabase Authentication에서 Email provider를 활성화해야 합니다.' : '이메일 또는 비밀번호를 확인해 주세요.', 'error');
+    render(); return;
+  }
+  state.session = data.session;
+  state.view = 'home';
+  setNotice('로그인했습니다.', 'success');
+  await refresh();
+}
 async function uploadPhotos(files) {
   const paths = [];
   if (files.length > 6) throw new Error('사진은 최대 6장까지 등록할 수 있습니다.');
@@ -293,28 +350,12 @@ function updateProfileRequirements(form) {
 }
 
 app.addEventListener('click', async event => {
-  const providerButton = event.target.closest('[data-provider]');
-  if (providerButton) {
-    if (!isLegalReviewComplete) { setNotice('약관과 개인정보 처리방침을 완성한 뒤 로그인할 수 있습니다.', 'error'); render(); return; }
-    const form = document.querySelector('#oauth-consent-form');
-    if (!form) return;
-    const fd = new FormData(form);
-    const ageBand = String(fd.get('age_band') || '');
-    const guardianConsent = fd.get('guardian_consent') === 'on';
-    if (!['adult', '14-18', 'under14'].includes(ageBand) || !fd.get('terms') || !fd.get('privacy') || (ageBand !== 'adult' && !guardianConsent)) {
-      setNotice('연령 구분과 필수 동의를 확인해 주세요.', 'error'); render(); return;
-    }
-    const provider = providerButton.dataset.provider;
-    if (!isOAuthProvider(provider)) return;
-    state.ageBand = ageBand;
-    sessionStorage.setItem('foxfile-pending-consent', JSON.stringify({ terms: true, privacy: true, ageBand, guardianConsent }));
-    providerButton.disabled = true;
-    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin } });
-    if (error) {
-      sessionStorage.removeItem('foxfile-pending-consent');
-      setNotice('소셜 로그인에 실패했습니다: ' + error.message, 'error');
-      render();
-    }
+  const authModeButton = event.target.closest('[data-auth-mode]');
+  if (authModeButton) {
+    state.authEmail = document.querySelector('#auth-form [name="email"]')?.value || state.authEmail;
+    state.authMode = authModeButton.dataset.authMode === 'signup' ? 'signup' : 'login';
+    state.notice = '';
+    render();
     return;
   }
 
@@ -334,7 +375,7 @@ app.addEventListener('click', async event => {
     event.preventDefault();
     const nextView = nav.dataset.view;
     if (!state.session && ['account', 'seller', 'apply', 'admin', 'profile'].includes(nextView)) {
-      state.view = 'login'; setNotice('계속하려면 소셜 계정으로 로그인하세요.'); render(); return;
+      state.view = 'login'; setNotice('계속하려면 이메일로 로그인하세요.'); render(); return;
     }
     if (state.session && state.accepted && state.profile?.profile_complete !== true &&
       ['account', 'seller', 'apply', 'admin', 'favorites'].includes(nextView)) {
@@ -356,7 +397,7 @@ app.addEventListener('click', async event => {
   const favorite = event.target.closest('[data-favorite]');
   if (favorite) {
     if (!state.session || !state.accepted) {
-      state.view = 'login'; setNotice('관심 매물을 저장하려면 소셜 로그인이 필요합니다.'); render(); return;
+      state.view = 'login'; setNotice('관심 매물을 저장하려면 이메일 로그인이 필요합니다.'); render(); return;
     }
     if (state.profile?.profile_complete !== true) {
       state.view = 'profile'; setNotice('관심 매물을 저장하기 전에 계정 정보를 완성해 주세요.'); render(); return;
@@ -374,7 +415,7 @@ app.addEventListener('click', async event => {
   const contact = event.target.closest('[data-contact]');
   if (contact) {
     if (!state.session || !state.accepted) {
-      state.view = 'login'; setNotice('문의하려면 소셜 로그인과 필수 동의가 필요합니다.'); render(); return;
+      state.view = 'login'; setNotice('문의하려면 이메일 로그인과 필수 동의가 필요합니다.'); render(); return;
     }
     if (state.profile?.profile_complete !== true) {
       state.view = 'profile'; setNotice('문의 전에 계정 정보를 완성해 주세요.'); render(); return;
@@ -451,6 +492,7 @@ app.addEventListener('submit', async event => {
   event.preventDefault();
   const form = event.target;
 
+  if (form.id === 'auth-form') { await submitEmailAuth(form); return; }
   if (form.id === 'consent-form') { await acceptDocuments(form); return; }
 
   if (form.id === 'profile-form') {
